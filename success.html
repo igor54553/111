@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <style>
+  :root{color-scheme:light only}
+  html,body{background:#e4e1e1!important}
+  *,*:before,*:after{forced-color-adjust:none}
+</style>
+
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Оплата успішна</title>
+  <style>
+    body{font-family:ui-sans-serif,-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,Helvetica,Arial;
+         background:#f7f7f7;margin:0;display:grid;place-items:center;min-height:100vh;color:#222}
+    .card{background:#fff;max-width:700px;padding:32px 28px;border-radius:16px;
+          box-shadow:0 20px 50px rgba(0,0,0,.12)}
+    h1{margin:0 0 10px;font-weight:800}
+    p{margin:8px 0 0;line-height:1.5}
+    .btn{display:inline-block;margin-top:18px;padding:12px 18px;border-radius:12px;
+         text-decoration:none;background:#1f7a8c;color:#fff;font-weight:700}
+    .muted{opacity:.8}
+    .small{font-size:.9rem}
+    .ok{color:#1b8c3a;font-weight:700}
+    .error{color:#b4002f;font-weight:700}
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>Оплата пройшла успішно 🎉</h1>
+    <p class="muted">Якщо файл не відкрився автоматично, скористайтесь кнопкою нижче.</p>
+    <a id="guide-link" class="btn" target="_blank" rel="noopener">Відкрити гайд</a>
+    <p class="small" id="mailStatus" aria-live="polite"></p>
+  </div>
+
+  <script>
+    // 1) Посилання на гайд, який треба видати після оплати:
+    const GUIDE_URL = "https://igor54553.github.io/22/"; // <- замініть на ваш реальний URL (Google Drive/Dropbox/ваш хостинг)
+
+    // 2) URL вашого Apps Script (додасте після кроку 4)
+    const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycby7g0ZCr-EmwxUfcBwFT_r_lfJqpJxhqAvZEri8jZrUTHOAwhSvimFKDN2iXn-qG2k/exec";
+
+    // Підтягнемо email, який зберегли на першій сторінці:
+    const email = localStorage.getItem('buyer_email') || "";
+
+    // Показуємо та відкриваємо гайд
+    const a = document.getElementById('guide-link');
+    a.href = GUIDE_URL;
+    // Автовідкриття в новій вкладці (деякі браузери можуть заблокувати — є кнопка)
+    window.open(GUIDE_URL, "_blank", "noopener");
+
+    // Відправка листа через Apps Script (без CORS-валідації, "no-cors")
+    const mailStatus = document.getElementById('mailStatus');
+    async function sendEmail(){
+      if(!email){
+        mailStatus.textContent = "Е-mail не знайдено. Вкажіть коректний e-mail при покупці наступного разу.";
+        mailStatus.className = "small error";
+        return;
+      }
+      try{
+        await fetch(APPS_SCRIPT_URL, {
+          method: "POST",
+          mode: "no-cors", // щоб не спіткнутися об CORS
+          headers: {"Content-Type":"application/json"},
+          body: JSON.stringify({
+            email,
+            guideUrl: GUIDE_URL,
+            subject: "Ваш гайд — доступ",
+            message: "Дякуємо за придбання! Ось ваше посилання на гайд: " + GUIDE_URL
+          })
+        });
+        mailStatus.textContent = "Ми надіслали лист із посиланням на " + email + ".";
+        mailStatus.className = "small ok";
+      }catch(e){
+        mailStatus.textContent = "Не вдалося надіслати лист. Спробуйте пізніше.";
+        mailStatus.className = "small error";
+      }
+    }
+    sendEmail();
+  </script>
+</body>
+</html>
